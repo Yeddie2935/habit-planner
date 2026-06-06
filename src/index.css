@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --canvas: #f7f1e5;
+  --canvas-strong: #efe2cb;
+  --surface: rgba(255, 251, 246, 0.88);
+  --ink: #201913;
+  --muted: #6d6458;
+  --line: rgba(81, 67, 49, 0.12);
+  --shadow: 0 24px 60px rgba(58, 45, 27, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(241, 186, 99, 0.2), transparent 28%),
+    radial-gradient(circle at top right, rgba(119, 151, 255, 0.16), transparent 26%),
+    linear-gradient(180deg, #fbf7ef 0%, var(--canvas) 52%, var(--canvas-strong) 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(113, 96, 74, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(113, 96, 74, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 82%);
+}
+
+button {
+  font: inherit;
+}
+
+#root {
+  position: relative;
+  isolation: isolate;
+}
+
+@layer base {
+  ::selection {
+    background: rgba(80, 119, 220, 0.18);
+  }
+}
+
+@layer components {
+  .display-title {
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    letter-spacing: -0.03em;
+  }
+
+  .panel-surface {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px);
+  }
+
+  .section-card {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(249, 241, 230, 0.92));
+    box-shadow: 0 14px 30px rgba(61, 48, 30, 0.06);
+  }
+
+  .eyebrow-chip {
+    border: 1px solid rgba(55, 94, 179, 0.14);
+    background: rgba(255, 255, 255, 0.68);
+    color: #2d4c82;
+    backdrop-filter: blur(12px);
+  }
+
+  .ghost-button {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 16px rgba(54, 44, 30, 0.04);
+  }
+
+  .muted-copy {
+    color: var(--muted);
+  }
+}
