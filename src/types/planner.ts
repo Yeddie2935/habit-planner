@@ -4,7 +4,7 @@ export type PlannerColor = "sky" | "amber" | "emerald" | "rose" | "slate";
 
 export type ProjectStatus = "active" | "planned" | "maintenance";
 export type TaskStatus = "todo" | "scheduled" | "done";
-export type TimeBlockKind = "task" | "habit" | "commitment" | "focus";
+export type TimeBlockKind = "task" | "habit" | "commitment" | "focus" | "break" | "custom";
 
 export interface Project {
   id: string;
@@ -15,10 +15,12 @@ export interface Project {
 
 export interface Task {
   id: string;
-  projectId: string;
+  projectId?: string;
   title: string;
   status: TaskStatus;
   estimatedMinutes: number;
+  note?: string;
+  dueDate?: string;
 }
 
 export interface Habit {
@@ -51,10 +53,13 @@ export interface TimeBlock {
   note?: string;
 }
 
-export interface PlannerSnapshot {
+export interface PlannerLibraryData {
   projects: Project[];
   tasks: Task[];
   habits: Habit[];
   commitments: Commitment[];
+}
+
+export interface PlannerSnapshot extends PlannerLibraryData {
   timeBlocks: TimeBlock[];
 }

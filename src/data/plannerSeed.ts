@@ -2,6 +2,7 @@ import { combineWeekdayAndTime } from "../lib/date";
 import type {
   Commitment,
   Habit,
+  PlannerLibraryData,
   PlannerColor,
   PlannerSnapshot,
   Project,
@@ -269,8 +270,50 @@ function cloneCommitments() {
   return commitments.map((commitment) => ({ ...commitment }));
 }
 
-export function buildPlannerSeed(weekStart: Date): PlannerSnapshot {
-  const commitmentBlocks = commitments.map((commitment) =>
+function sortTimeBlocks(timeBlocks: TimeBlock[]) {
+  return [...timeBlocks].sort((left, right) => new Date(left.startAt).getTime() - new Date(right.startAt).getTime());
+}
+
+export function buildPlannerSeedLibrary(): PlannerLibraryData {
+  return {
+    projects: cloneProjects(),
+    tasks: cloneTasks(),
+    habits: cloneHabits(),
+    commitments: cloneCommitments()
+  };
+}
+
+function canIncludeManualTemplate(template: SeedBlockTemplate, library: PlannerLibraryData) {
+  const projectIds = new Set(library.projects.map((project) => project.id));
+  const taskIds = new Set(library.tasks.map((task) => task.id));
+  const habitIds = new Set(library.habits.map((habit) => habit.id));
+  const commitmentIds = new Set(library.commitments.map((commitment) => commitment.id));
+
+  if (template.projectId && !projectIds.has(template.projectId)) {
+    return false;
+  }
+
+  if (!template.sourceId) {
+    return true;
+  }
+
+  switch (template.kind) {
+    case "task":
+      return taskIds.has(template.sourceId);
+    case "habit":
+      return habitIds.has(template.sourceId);
+    case "commitment":
+      return commitmentIds.has(template.sourceId);
+    default:
+      return true;
+  }
+}
+
+export function buildPlannerSeedTimeBlocks(
+  weekStart: Date,
+  library: PlannerLibraryData = buildPlannerSeedLibrary()
+) {
+  const commitmentBlocks = library.commitments.map((commitment) =>
     createTimeBlock(weekStart, {
       id: `block-${commitment.id}`,
       title: commitment.title,
@@ -285,15 +328,18 @@ export function buildPlannerSeed(weekStart: Date): PlannerSnapshot {
     })
   );
 
-  const timeBlocks = [...commitmentBlocks, ...manualBlockTemplates.map((template) => createTimeBlock(weekStart, template))];
+  const manualBlocks = manualBlockTemplates
+    .filter((template) => canIncludeManualTemplate(template, library))
+    .map((template) => createTimeBlock(weekStart, template));
 
-  timeBlocks.sort((left, right) => new Date(left.startAt).getTime() - new Date(right.startAt).getTime());
+  return sortTimeBlocks([...commitmentBlocks, ...manualBlocks]);
+}
+
+export function buildPlannerSeed(weekStart: Date): PlannerSnapshot {
+  const library = buildPlannerSeedLibrary();
 
   return {
-    projects: cloneProjects(),
-    tasks: cloneTasks(),
-    habits: cloneHabits(),
-    commitments: cloneCommitments(),
-    timeBlocks
+    ...library,
+    timeBlocks: buildPlannerSeedTimeBlocks(weekStart, library)
   };
 }

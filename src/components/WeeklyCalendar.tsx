@@ -1,4 +1,11 @@
-import { differenceInCalendarDays, formatHourLabel, formatTimeRange, getDaysOfWeek, isSameCalendarDay, WEEKDAY_SHORT_NAMES } from "../lib/date";
+import {
+  differenceInCalendarDays,
+  formatHourLabel,
+  formatTimeRange,
+  getDaysOfWeek,
+  isSameCalendarDay,
+  WEEKDAY_SHORT_NAMES
+} from "../lib/date";
 import type { PlannerColor, Project, TimeBlock } from "../types/planner";
 
 const GRID_START_HOUR = 6;
@@ -19,20 +26,26 @@ const defaultKindColor: Record<TimeBlock["kind"], PlannerColor> = {
   task: "sky",
   habit: "emerald",
   commitment: "rose",
-  focus: "slate"
+  focus: "slate",
+  break: "amber",
+  custom: "slate"
 };
 
 const blockLabelByKind: Record<TimeBlock["kind"], string> = {
   task: "Task",
   habit: "Habit",
   commitment: "Commitment",
-  focus: "Focus"
+  focus: "Focus",
+  break: "Break",
+  custom: "Custom"
 };
 
 interface WeeklyCalendarProps {
   weekStart: Date;
   projects: Project[];
   timeBlocks: TimeBlock[];
+  onAddTimeBlock: () => void;
+  onEditTimeBlock: (timeBlock: TimeBlock) => void;
 }
 
 function getDurationMinutes(timeBlock: TimeBlock) {
@@ -63,7 +76,13 @@ function formatPlannedHours(timeBlocks: TimeBlock[]) {
   return `${roundedHours} planned hours`;
 }
 
-export function WeeklyCalendar({ weekStart, projects, timeBlocks }: WeeklyCalendarProps) {
+export function WeeklyCalendar({
+  weekStart,
+  projects,
+  timeBlocks,
+  onAddTimeBlock,
+  onEditTimeBlock
+}: WeeklyCalendarProps) {
   const projectsById = new Map(projects.map((project) => [project.id, project]));
   const days = getDaysOfWeek(weekStart);
   const today = new Date();
@@ -79,11 +98,18 @@ export function WeeklyCalendar({ weekStart, projects, timeBlocks }: WeeklyCalend
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <button
+            className="rounded-full bg-slate-900 px-4 py-2 text-white transition hover:-translate-y-0.5"
+            onClick={onAddTimeBlock}
+            type="button"
+          >
+            Add time block
+          </button>
           <span className="rounded-full bg-sky-100 px-3 py-1.5 text-sky-900">{timeBlocks.length} blocks</span>
           <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-900">
             {formatPlannedHours(timeBlocks)}
           </span>
-          <span className="rounded-full bg-white/75 px-3 py-1.5 text-slate-700">Read-only seed week</span>
+          <span className="rounded-full bg-white/75 px-3 py-1.5 text-slate-700">Editable local week</span>
         </div>
       </div>
 
@@ -160,10 +186,12 @@ export function WeeklyCalendar({ weekStart, projects, timeBlocks }: WeeklyCalend
                       (timeBlock.projectId ? projectsById.get(timeBlock.projectId)?.name : blockLabelByKind[timeBlock.kind]);
 
                     return (
-                      <article
-                        className={`absolute left-2 right-2 overflow-hidden rounded-2xl border px-3 py-2 shadow-[0_10px_20px_rgba(48,42,31,0.08)] transition hover:-translate-y-0.5 ${paletteByColor[color]}`}
+                      <button
+                        className={`absolute left-2 right-2 overflow-hidden rounded-2xl border px-3 py-2 text-left shadow-[0_10px_20px_rgba(48,42,31,0.08)] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${paletteByColor[color]}`}
                         key={timeBlock.id}
+                        onClick={() => onEditTimeBlock(timeBlock)}
                         style={{ height: blockHeight, top: blockTop }}
+                        type="button"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -187,7 +215,7 @@ export function WeeklyCalendar({ weekStart, projects, timeBlocks }: WeeklyCalend
                         {blockHeight > 66 && supportingCopy ? (
                           <p className="mt-1 truncate text-[0.72rem] opacity-75">{supportingCopy}</p>
                         ) : null}
-                      </article>
+                      </button>
                     );
                   })}
                 </div>
