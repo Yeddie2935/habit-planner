@@ -1,15 +1,11 @@
-import { combineWeekdayAndTime } from "../lib/date";
 import type {
   Commitment,
   Habit,
   PlannerLibraryData,
-  PlannerColor,
   PlannerSnapshot,
   Project,
   Task,
-  TimeBlock,
-  TimeBlockKind,
-  Weekday
+  TimeBlock
 } from "../types/planner";
 
 const projects: Project[] = [
@@ -116,144 +112,6 @@ const commitments: Commitment[] = [
   }
 ];
 
-interface SeedBlockTemplate {
-  id: string;
-  title: string;
-  kind: TimeBlockKind;
-  day: Weekday;
-  startTime: string;
-  endTime: string;
-  completed: boolean;
-  projectId?: string;
-  sourceId?: string;
-  color?: PlannerColor;
-  note?: string;
-}
-
-const manualBlockTemplates: SeedBlockTemplate[] = [
-  {
-    id: "block-roadmap",
-    title: "Roadmap shaping",
-    kind: "task",
-    day: 0,
-    startTime: "09:45",
-    endTime: "11:15",
-    completed: false,
-    projectId: "project-tempo",
-    sourceId: "task-roadmap",
-    note: "Translate weekly priorities into a calmer default planner view."
-  },
-  {
-    id: "block-admin-reset",
-    title: "Email and admin reset",
-    kind: "focus",
-    day: 0,
-    startTime: "14:00",
-    endTime: "15:00",
-    completed: false,
-    color: "slate",
-    note: "Short operational sweep so the rest of the week stays clean."
-  },
-  {
-    id: "block-movement-tue",
-    title: "Morning movement",
-    kind: "habit",
-    day: 1,
-    startTime: "07:15",
-    endTime: "08:00",
-    completed: true,
-    sourceId: "habit-movement",
-    color: "emerald",
-    note: "Low-friction habit block before meetings take over."
-  },
-  {
-    id: "block-sidebar-pass",
-    title: "Sidebar wireframe pass",
-    kind: "task",
-    day: 1,
-    startTime: "14:15",
-    endTime: "16:15",
-    completed: false,
-    projectId: "project-tempo",
-    sourceId: "task-sidebar",
-    note: "Define what lives beside the calendar and why it matters."
-  },
-  {
-    id: "block-client-notes",
-    title: "Write kickoff notes",
-    kind: "task",
-    day: 2,
-    startTime: "10:00",
-    endTime: "11:00",
-    completed: false,
-    projectId: "project-client",
-    sourceId: "task-client-notes",
-    note: "Capture decisions and open questions while context is fresh."
-  },
-  {
-    id: "block-deep-work",
-    title: "Deep work sprint",
-    kind: "habit",
-    day: 2,
-    startTime: "11:15",
-    endTime: "13:15",
-    completed: false,
-    sourceId: "habit-deep-work",
-    color: "emerald",
-    note: "A protected block for building without context switching."
-  },
-  {
-    id: "block-calendar-shell",
-    title: "Calendar grid shell",
-    kind: "task",
-    day: 4,
-    startTime: "09:30",
-    endTime: "11:30",
-    completed: false,
-    projectId: "project-tempo",
-    note: "Build the structure that AI scheduling can eventually plug into."
-  },
-  {
-    id: "block-walk",
-    title: "Recovery walk",
-    kind: "habit",
-    day: 5,
-    startTime: "11:00",
-    endTime: "11:45",
-    completed: false,
-    sourceId: "habit-movement",
-    color: "emerald",
-    note: "A lighter habit block that still keeps the streak alive."
-  },
-  {
-    id: "block-review",
-    title: "Weekly review and reset",
-    kind: "habit",
-    day: 6,
-    startTime: "17:00",
-    endTime: "18:00",
-    completed: false,
-    sourceId: "habit-weekly-review",
-    color: "rose",
-    note: "Close the week, clear the head, and sketch the next one."
-  }
-];
-
-function createTimeBlock(weekStart: Date, template: SeedBlockTemplate): TimeBlock {
-  return {
-    id: template.id,
-    title: template.title,
-    kind: template.kind,
-    startAt: combineWeekdayAndTime(weekStart, template.day, template.startTime).toISOString(),
-    endAt: combineWeekdayAndTime(weekStart, template.day, template.endTime).toISOString(),
-    completed: template.completed,
-    projectId: template.projectId,
-    sourceId: template.sourceId,
-    color: template.color,
-    note: template.note
-  };
-}
-
 function cloneProjects() {
   return projects.map((project) => ({ ...project }));
 }
@@ -270,10 +128,6 @@ function cloneCommitments() {
   return commitments.map((commitment) => ({ ...commitment }));
 }
 
-function sortTimeBlocks(timeBlocks: TimeBlock[]) {
-  return [...timeBlocks].sort((left, right) => new Date(left.startAt).getTime() - new Date(right.startAt).getTime());
-}
-
 export function buildPlannerSeedLibrary(): PlannerLibraryData {
   return {
     projects: cloneProjects(),
@@ -283,63 +137,15 @@ export function buildPlannerSeedLibrary(): PlannerLibraryData {
   };
 }
 
-function canIncludeManualTemplate(template: SeedBlockTemplate, library: PlannerLibraryData) {
-  const projectIds = new Set(library.projects.map((project) => project.id));
-  const taskIds = new Set(library.tasks.map((task) => task.id));
-  const habitIds = new Set(library.habits.map((habit) => habit.id));
-  const commitmentIds = new Set(library.commitments.map((commitment) => commitment.id));
-
-  if (template.projectId && !projectIds.has(template.projectId)) {
-    return false;
-  }
-
-  if (!template.sourceId) {
-    return true;
-  }
-
-  switch (template.kind) {
-    case "task":
-      return taskIds.has(template.sourceId);
-    case "habit":
-      return habitIds.has(template.sourceId);
-    case "commitment":
-      return commitmentIds.has(template.sourceId);
-    default:
-      return true;
-  }
+// The calendar starts empty; blocks only appear once the user schedules library
+// items or adds them by hand.
+export function buildPlannerSeedTimeBlocks(): TimeBlock[] {
+  return [];
 }
 
-export function buildPlannerSeedTimeBlocks(
-  weekStart: Date,
-  library: PlannerLibraryData = buildPlannerSeedLibrary()
-) {
-  const commitmentBlocks = library.commitments.map((commitment) =>
-    createTimeBlock(weekStart, {
-      id: `block-${commitment.id}`,
-      title: commitment.title,
-      kind: "commitment",
-      day: commitment.weekday,
-      startTime: commitment.startTime,
-      endTime: commitment.endTime,
-      completed: false,
-      sourceId: commitment.id,
-      color: "rose",
-      note: commitment.location
-    })
-  );
-
-  const manualBlocks = manualBlockTemplates
-    .filter((template) => canIncludeManualTemplate(template, library))
-    .map((template) => createTimeBlock(weekStart, template));
-
-  return sortTimeBlocks([...commitmentBlocks, ...manualBlocks]);
-}
-
-export function buildPlannerSeed(weekStart: Date): PlannerSnapshot {
-  const library = buildPlannerSeedLibrary();
-
+export function buildPlannerSeed(): PlannerSnapshot {
   return {
-    ...library,
-    timeBlocks: buildPlannerSeedTimeBlocks(weekStart, library)
+    ...buildPlannerSeedLibrary(),
+    timeBlocks: buildPlannerSeedTimeBlocks()
   };
 }

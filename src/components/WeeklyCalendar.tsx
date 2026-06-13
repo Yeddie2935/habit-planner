@@ -31,6 +31,15 @@ const defaultKindColor: Record<TimeBlock["kind"], PlannerColor> = {
   custom: "slate"
 };
 
+const kindStripeClass: Record<TimeBlock["kind"], string> = {
+  task: "bg-sky-500",
+  habit: "bg-emerald-500",
+  commitment: "bg-rose-500",
+  focus: "bg-indigo-400",
+  break: "bg-amber-500",
+  custom: "bg-stone-400"
+};
+
 const blockLabelByKind: Record<TimeBlock["kind"], string> = {
   task: "Task",
   habit: "Habit",
@@ -70,6 +79,17 @@ function getBlockTop(timeBlock: TimeBlock) {
   return (minutesFromGridStart / 60) * HOUR_HEIGHT;
 }
 
+function getCurrentTimeOffset(now: Date) {
+  const minutesFromGridStart = (now.getHours() - GRID_START_HOUR) * 60 + now.getMinutes();
+  const maxMinutes = (GRID_END_HOUR - GRID_START_HOUR) * 60;
+
+  if (minutesFromGridStart < 0 || minutesFromGridStart > maxMinutes) {
+    return null;
+  }
+
+  return (minutesFromGridStart / 60) * HOUR_HEIGHT;
+}
+
 function formatPlannedHours(timeBlocks: TimeBlock[]) {
   const totalMinutes = timeBlocks.reduce((minutes, block) => minutes + getDurationMinutes(block), 0);
   const roundedHours = Math.round((totalMinutes / 60) * 10) / 10;
@@ -86,34 +106,25 @@ export function WeeklyCalendar({
   const projectsById = new Map(projects.map((project) => [project.id, project]));
   const days = getDaysOfWeek(weekStart);
   const today = new Date();
+  const nowOffset = getCurrentTimeOffset(today);
 
   return (
     <section className="section-card overflow-hidden rounded-[32px]">
-      <div className="flex flex-col gap-4 border-b border-[color:var(--line)] px-5 py-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--line)] px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="muted-copy text-[0.65rem] font-semibold uppercase tracking-[0.28em]">Week canvas</p>
-          <h2 className="display-title mt-2 text-3xl sm:text-[2.05rem]">
-            A weekly plan that already feels like a product, not a placeholder.
-          </h2>
+          <h2 className="display-title mt-1.5 text-2xl sm:text-[1.75rem]">Week at a glance</h2>
+          <p className="muted-copy mt-1 text-sm">
+            {timeBlocks.length} {timeBlocks.length === 1 ? "block" : "blocks"} · {formatPlannedHours(timeBlocks)}
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          <button
-            className="rounded-full bg-slate-900 px-4 py-2 text-white transition hover:-translate-y-0.5"
-            onClick={onAddTimeBlock}
-            type="button"
-          >
-            Add time block
-          </button>
-          <span className="rounded-full bg-sky-100 px-3 py-1.5 text-sky-900">{timeBlocks.length} blocks</span>
-          <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-900">
-            {formatPlannedHours(timeBlocks)}
-          </span>
-          <span className="rounded-full bg-white/75 px-3 py-1.5 text-slate-700">Editable local week</span>
-        </div>
+        <button className="btn btn-primary btn-lg self-start sm:self-auto" onClick={onAddTimeBlock} type="button">
+          + Add time block
+        </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="scroll-soft overflow-x-auto">
         <div className="min-w-[1020px]">
           <div className="grid grid-cols-[72px_repeat(7,minmax(150px,1fr))] border-b border-[color:var(--line)]">
             <div className="border-r border-[color:var(--line)] px-3 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-slate-500">
@@ -127,9 +138,15 @@ export function WeeklyCalendar({
               return (
                 <div
                   key={day.toISOString()}
-                  className={`border-r border-[color:var(--line)] px-4 py-3 last:border-r-0 ${isWeekend ? "bg-white/30" : ""}`}
+                  className={`border-r border-[color:var(--line)] px-4 py-3 last:border-r-0 ${
+                    isToday ? "bg-sky-50/70" : isWeekend ? "bg-white/30" : ""
+                  }`}
                 >
-                  <p className="muted-copy text-[0.72rem] font-semibold uppercase tracking-[0.2em]">
+                  <p
+                    className={`text-[0.72rem] font-semibold uppercase tracking-[0.2em] ${
+                      isToday ? "text-sky-700" : "muted-copy"
+                    }`}
+                  >
                     {WEEKDAY_SHORT_NAMES[dayIndex]}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
@@ -137,7 +154,7 @@ export function WeeklyCalendar({
                       {day.getDate()}
                     </span>
                     {isToday ? (
-                      <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-sky-900">
+                      <span className="rounded-full bg-sky-500 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-white">
                         Today
                       </span>
                     ) : null}
@@ -159,13 +176,17 @@ export function WeeklyCalendar({
             </div>
 
             {days.map((day, dayIndex) => {
+              const isToday = isSameCalendarDay(day, today);
+              const isWeekend = dayIndex >= 5;
               const blocksForDay = timeBlocks
                 .filter((timeBlock) => differenceInCalendarDays(new Date(timeBlock.startAt), weekStart) === dayIndex)
                 .sort((left, right) => new Date(left.startAt).getTime() - new Date(right.startAt).getTime());
 
               return (
                 <div
-                  className={`relative border-r border-[color:var(--line)] last:border-r-0 ${dayIndex >= 5 ? "bg-white/24" : ""}`}
+                  className={`relative border-r border-[color:var(--line)] last:border-r-0 ${
+                    isToday ? "bg-sky-50/45" : isWeekend ? "bg-white/24" : ""
+                  }`}
                   key={day.toISOString()}
                   style={{ height: DAY_COLUMN_HEIGHT }}
                 >
@@ -177,43 +198,60 @@ export function WeeklyCalendar({
                     />
                   ))}
 
+                  {isToday && nowOffset !== null ? (
+                    <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: nowOffset }}>
+                      <div className="relative border-t border-rose-400/80">
+                        <span className="absolute -left-1 -top-[5px] h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_0_3px_rgba(244,63,94,0.18)]" />
+                      </div>
+                    </div>
+                  ) : null}
+
                   {blocksForDay.map((timeBlock) => {
                     const blockHeight = Math.max((getDurationMinutes(timeBlock) / 60) * HOUR_HEIGHT - 8, 30);
                     const blockTop = getBlockTop(timeBlock) + 4;
                     const color = getBlockColor(timeBlock, projectsById);
+                    const isCompleted = timeBlock.completed;
+                    const isLinked = Boolean(timeBlock.sourceId);
                     const supportingCopy =
                       timeBlock.note ??
                       (timeBlock.projectId ? projectsById.get(timeBlock.projectId)?.name : blockLabelByKind[timeBlock.kind]);
 
                     return (
                       <button
-                        className={`absolute left-2 right-2 overflow-hidden rounded-2xl border px-3 py-2 text-left shadow-[0_10px_20px_rgba(48,42,31,0.08)] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${paletteByColor[color]}`}
+                        className={`group absolute left-2 right-2 overflow-hidden rounded-xl border pl-4 pr-3 py-2 text-left shadow-[0_8px_18px_rgba(48,42,31,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(48,42,31,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${paletteByColor[color]} ${isCompleted ? "opacity-65" : ""}`}
                         key={timeBlock.id}
                         onClick={() => onEditTimeBlock(timeBlock)}
                         style={{ height: blockHeight, top: blockTop }}
                         type="button"
                       >
+                        <span
+                          className={`absolute inset-y-0 left-0 w-1.5 ${kindStripeClass[timeBlock.kind]} ${isCompleted ? "opacity-50" : ""}`}
+                        />
+
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] opacity-75">
+                            <p className="flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em] opacity-70">
                               {blockLabelByKind[timeBlock.kind]}
+                              {isLinked ? <span title="Scheduled from your library">↳</span> : null}
                             </p>
-                            <h3 className="mt-1 text-sm font-semibold leading-5">{timeBlock.title}</h3>
+                            <h3 className={`mt-0.5 text-sm font-semibold leading-5 ${isCompleted ? "line-through" : ""}`}>
+                              {timeBlock.title}
+                            </h3>
                           </div>
 
-                          {timeBlock.completed ? (
-                            <span className="rounded-full bg-white/70 px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em]">
-                              Done
+                          {isCompleted ? (
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/80 text-[0.7rem] font-bold text-emerald-700">
+                              ✓
                             </span>
                           ) : null}
                         </div>
 
-                        <p className="mt-2 text-[0.72rem] font-medium opacity-85">
+                        <p className="mt-1.5 text-[0.72rem] font-medium opacity-80">
                           {formatTimeRange(timeBlock.startAt, timeBlock.endAt)}
                         </p>
 
-                        {blockHeight > 66 && supportingCopy ? (
-                          <p className="mt-1 truncate text-[0.72rem] opacity-75">{supportingCopy}</p>
+                        {blockHeight > 70 && supportingCopy ? (
+                          <p className="mt-1 truncate text-[0.72rem] opacity-70">{supportingCopy}</p>
                         ) : null}
                       </button>
                     );

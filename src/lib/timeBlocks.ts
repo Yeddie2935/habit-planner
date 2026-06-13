@@ -1,11 +1,12 @@
 import {
   combineDateAndTime,
+  combineWeekdayAndTime,
   differenceInCalendarDays,
   formatDateInput,
   getEndOfWeek,
   getStartOfWeek
 } from "./date";
-import type { TimeBlock, TimeBlockKind } from "../types/planner";
+import type { Commitment, Habit, Task, TimeBlock, TimeBlockKind } from "../types/planner";
 
 export interface TimeBlockFormValues {
   title: string;
@@ -14,12 +15,24 @@ export interface TimeBlockFormValues {
   startTime: string;
   endTime: string;
   note: string;
+  completed: boolean;
 }
 
 export interface TimeBlockFormErrors {
   title?: string;
   date?: string;
   timeRange?: string;
+}
+
+export interface TimeBlockCreateMetadata {
+  originalKind: TimeBlockKind;
+  sourceId?: string;
+  projectId?: string;
+}
+
+export interface TimeBlockCreatePreset {
+  values: TimeBlockFormValues;
+  metadata: TimeBlockCreateMetadata | null;
 }
 
 export const TIME_BLOCK_KIND_OPTIONS: Array<{ value: TimeBlockKind; label: string }> = [
@@ -39,6 +52,24 @@ function generateTimeBlockId() {
   return `time-block-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
+function formatTimeInput(date: Date) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function addMinutesToDate(date: Date, minutes: number) {
+  const next = new Date(date);
+  next.setMinutes(next.getMinutes() + minutes);
+  return next;
+}
+
+function getDefaultSchedulingDate(weekStart: Date) {
+  const today = new Date();
+
+  return differenceInCalendarDays(today, weekStart) >= 0 && differenceInCalendarDays(today, weekStart) <= 6
+    ? today
+    : weekStart;
+}
+
 function isDateWithinWeek(dateInput: string, weekStart: Date) {
   const blockDate = combineDateAndTime(dateInput, "00:00");
   const start = getStartOfWeek(weekStart);
@@ -47,10 +78,7 @@ function isDateWithinWeek(dateInput: string, weekStart: Date) {
 }
 
 export function createDefaultTimeBlockValues(weekStart: Date) {
-  const today = new Date();
-  const fallbackDate = differenceInCalendarDays(today, weekStart) >= 0 && differenceInCalendarDays(today, weekStart) <= 6
-    ? today
-    : weekStart;
+  const fallbackDate = getDefaultSchedulingDate(weekStart);
 
   return {
     title: "",
@@ -58,7 +86,8 @@ export function createDefaultTimeBlockValues(weekStart: Date) {
     date: formatDateInput(fallbackDate),
     startTime: "09:00",
     endTime: "10:00",
-    note: ""
+    note: "",
+    completed: false
   } satisfies TimeBlockFormValues;
 }
 
@@ -72,7 +101,8 @@ export function createTimeBlockValuesFromBlock(timeBlock: TimeBlock): TimeBlockF
     date: formatDateInput(start),
     startTime: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
     endTime: `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`,
-    note: timeBlock.note ?? ""
+    note: timeBlock.note ?? "",
+    completed: timeBlock.completed
   };
 }
 
@@ -105,11 +135,13 @@ export function validateTimeBlockValues(values: TimeBlockFormValues, weekStart: 
 
 export function buildTimeBlockFromValues(
   values: TimeBlockFormValues,
-  existingTimeBlock?: TimeBlock
+  existingTimeBlock?: TimeBlock,
+  createMetadata?: TimeBlockCreateMetadata | null
 ): TimeBlock {
   const startAt = combineDateAndTime(values.date, values.startTime).toISOString();
   const endAt = combineDateAndTime(values.date, values.endTime).toISOString();
   const kindChanged = existingTimeBlock ? existingTimeBlock.kind !== values.kind : false;
+  const createKindChanged = createMetadata ? createMetadata.originalKind !== values.kind : false;
 
   return {
     id: existingTimeBlock?.id ?? generateTimeBlockId(),
@@ -117,11 +149,97 @@ export function buildTimeBlockFromValues(
     kind: values.kind,
     startAt,
     endAt,
-    completed: existingTimeBlock?.completed ?? false,
-    projectId: kindChanged ? undefined : existingTimeBlock?.projectId,
-    sourceId: kindChanged ? undefined : existingTimeBlock?.sourceId,
+    completed: values.completed,
+    projectId: existingTimeBlock
+      ? kindChanged
+        ? undefined
+        : existingTimeBlock?.projectId
+      : createKindChanged
+        ? undefined
+        : createMetadata?.projectId,
+    sourceId: existingTimeBlock
+      ? kindChanged
+        ? undefined
+        : existingTimeBlock?.sourceId
+      : createKindChanged
+        ? undefined
+        : createMetadata?.sourceId,
     color: kindChanged ? undefined : existingTimeBlock?.color,
     note: values.note.trim() ? values.note.trim() : undefined
+  };
+}
+
+export function createTaskSchedulePreset(task: Task, weekStart: Date): TimeBlockCreatePreset {
+  const defaultDate = getDefaultSchedulingDate(weekStart);
+  const start = new Date(defaultDate);
+  start.setHours(9, 0, 0, 0);
+
+  const durationMinutes = task.estimatedMinutes > 0 ? task.estimatedMinutes : 60;
+  const end = addMinutesToDate(start, durationMinutes);
+
+  return {
+    values: {
+      title: task.title,
+      kind: "task",
+      date: formatDateInput(defaultDate),
+      startTime: formatTimeInput(start),
+      endTime: formatTimeInput(end),
+      note: task.note ?? "",
+      completed: false
+    },
+    metadata: {
+      originalKind: "task",
+      sourceId: task.id,
+      projectId: task.projectId
+    }
+  };
+}
+
+export function createHabitSchedulePreset(habit: Habit, weekStart: Date): TimeBlockCreatePreset {
+  const defaultDate = getDefaultSchedulingDate(weekStart);
+  const start = new Date(defaultDate);
+  start.setHours(9, 0, 0, 0);
+
+  const durationMinutes = habit.defaultDurationMinutes > 0 ? habit.defaultDurationMinutes : 30;
+  const end = addMinutesToDate(start, durationMinutes);
+
+  return {
+    values: {
+      title: habit.name,
+      kind: "habit",
+      date: formatDateInput(defaultDate),
+      startTime: formatTimeInput(start),
+      endTime: formatTimeInput(end),
+      note: "",
+      completed: false
+    },
+    metadata: {
+      originalKind: "habit",
+      sourceId: habit.id
+    }
+  };
+}
+
+export function createCommitmentSchedulePreset(
+  commitment: Commitment,
+  weekStart: Date
+): TimeBlockCreatePreset {
+  const matchingDate = combineWeekdayAndTime(weekStart, commitment.weekday, commitment.startTime);
+
+  return {
+    values: {
+      title: commitment.title,
+      kind: "commitment",
+      date: formatDateInput(matchingDate),
+      startTime: commitment.startTime,
+      endTime: commitment.endTime,
+      note: commitment.location ?? "",
+      completed: false
+    },
+    metadata: {
+      originalKind: "commitment",
+      sourceId: commitment.id
+    }
   };
 }
 

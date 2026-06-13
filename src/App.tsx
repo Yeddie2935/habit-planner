@@ -8,8 +8,14 @@ import { WeekNavigator } from "./components/WeekNavigator";
 import { WeeklyCalendar } from "./components/WeeklyCalendar";
 import { addWeeks, formatWeekRange, getStartOfWeek, isSameCalendarDay } from "./lib/date";
 import { getProjectDeletionBlocker, sortLibraryData } from "./lib/library";
-import { plannerStorage } from "./lib/plannerStorage";
-import { sortTimeBlocks } from "./lib/timeBlocks";
+import { isTimeBlockLinkedTo, plannerStorage } from "./lib/plannerStorage";
+import {
+  createCommitmentSchedulePreset,
+  createHabitSchedulePreset,
+  createTaskSchedulePreset,
+  sortTimeBlocks
+} from "./lib/timeBlocks";
+import type { TimeBlockCreateMetadata, TimeBlockCreatePreset, TimeBlockFormValues } from "./lib/timeBlocks";
 import type { LibraryEntityType, LibraryItem } from "./lib/library";
 import type {
   Commitment,
@@ -27,6 +33,8 @@ interface TimeBlockModalState {
   open: boolean;
   mode: "create" | "edit";
   editingTimeBlock: TimeBlock | null;
+  initialValues: TimeBlockFormValues | null;
+  createMetadata: TimeBlockCreateMetadata | null;
 }
 
 interface LibraryModalState {
@@ -36,18 +44,20 @@ interface LibraryModalState {
   editingItem: LibraryItem | null;
 }
 
-function getOverviewChips(snapshot: PlannerSnapshot) {
+function getOverviewStats(snapshot: PlannerSnapshot) {
   return [
-    `${snapshot.projects.length} projects`,
-    `${snapshot.tasks.length} tasks`,
-    `${snapshot.habits.length} habits`,
-    `${snapshot.timeBlocks.length} scheduled blocks`,
-    "Storage adapter ready for local or Supabase later"
+    { value: snapshot.projects.length, label: "Projects" },
+    { value: snapshot.tasks.length, label: "Tasks" },
+    { value: snapshot.habits.length, label: "Habits" },
+    { value: snapshot.timeBlocks.length, label: "Blocks this week" }
   ];
 }
 
 export default function App() {
-  const [initialState] = useState(() => plannerStorage.loadStateForWeek(todayWeekStart));
+  const [initialState] = useState(() => {
+    plannerStorage.purgeSeedTimeBlocks();
+    return plannerStorage.loadStateForWeek(todayWeekStart);
+  });
   const [weekStart, setWeekStart] = useState(todayWeekStart);
   const [library, setLibrary] = useState<PlannerLibraryData>(initialState.library);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(initialState.timeBlocks);
@@ -55,7 +65,9 @@ export default function App() {
   const [timeBlockModal, setTimeBlockModal] = useState<TimeBlockModalState>({
     open: false,
     mode: "create",
-    editingTimeBlock: null
+    editingTimeBlock: null,
+    initialValues: null,
+    createMetadata: null
   });
   const [libraryModal, setLibraryModal] = useState<LibraryModalState>({
     open: false,
@@ -74,10 +86,16 @@ export default function App() {
   };
   const isCurrentWeek = isSameCalendarDay(weekStart, todayWeekStart);
   const weekLabel = formatWeekRange(weekStart);
-  const overviewChips = getOverviewChips(snapshot);
+  const overviewStats = getOverviewStats(snapshot);
 
   function closeAllModals() {
-    setTimeBlockModal({ open: false, mode: "create", editingTimeBlock: null });
+    setTimeBlockModal({
+      open: false,
+      mode: "create",
+      editingTimeBlock: null,
+      initialValues: null,
+      createMetadata: null
+    });
     setLibraryModal((current) => ({ ...current, open: false, editingItem: null }));
   }
 
@@ -90,6 +108,11 @@ export default function App() {
   function persistTimeBlocks(nextTimeBlocks: TimeBlock[]) {
     setTimeBlocks(nextTimeBlocks);
     plannerStorage.saveWeekTimeBlocks(weekStart, nextTimeBlocks);
+  }
+
+  function removeLinkedTimeBlocks(itemId: string) {
+    plannerStorage.removeLinkedTimeBlocks(itemId);
+    setTimeBlocks((current) => current.filter((timeBlock) => !isTimeBlockLinkedTo(timeBlock, itemId)));
   }
 
   function moveWeek(direction: -1 | 1) {
@@ -107,15 +130,43 @@ export default function App() {
   }
 
   function openCreateTimeBlockModal() {
-    setTimeBlockModal({ open: true, mode: "create", editingTimeBlock: null });
+    setTimeBlockModal({
+      open: true,
+      mode: "create",
+      editingTimeBlock: null,
+      initialValues: null,
+      createMetadata: null
+    });
   }
 
   function openEditTimeBlockModal(timeBlock: TimeBlock) {
-    setTimeBlockModal({ open: true, mode: "edit", editingTimeBlock: timeBlock });
+    setTimeBlockModal({
+      open: true,
+      mode: "edit",
+      editingTimeBlock: timeBlock,
+      initialValues: null,
+      createMetadata: null
+    });
+  }
+
+  function openScheduledTimeBlockModal(preset: TimeBlockCreatePreset) {
+    setTimeBlockModal({
+      open: true,
+      mode: "create",
+      editingTimeBlock: null,
+      initialValues: preset.values,
+      createMetadata: preset.metadata
+    });
   }
 
   function closeTimeBlockModal() {
-    setTimeBlockModal((current) => ({ ...current, open: false, editingTimeBlock: null }));
+    setTimeBlockModal((current) => ({
+      ...current,
+      open: false,
+      editingTimeBlock: null,
+      initialValues: null,
+      createMetadata: null
+    }));
   }
 
   function handleSaveTimeBlock(timeBlock: TimeBlock) {
@@ -239,7 +290,24 @@ export default function App() {
         break;
     }
 
+    removeLinkedTimeBlocks(itemId);
+
     closeLibraryModal();
+  }
+
+  function handleScheduleTask(task: Task) {
+    closeLibraryModal();
+    openScheduledTimeBlockModal(createTaskSchedulePreset(task, weekStart));
+  }
+
+  function handleScheduleHabit(habit: Habit) {
+    closeLibraryModal();
+    openScheduledTimeBlockModal(createHabitSchedulePreset(habit, weekStart));
+  }
+
+  function handleScheduleCommitment(commitment: Commitment) {
+    closeLibraryModal();
+    openScheduledTimeBlockModal(createCommitmentSchedulePreset(commitment, weekStart));
   }
 
   return (
@@ -247,26 +315,29 @@ export default function App() {
       <AppShell
         header={
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
-            <div className="max-w-3xl">
-              <span className="eyebrow-chip inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em]">
-                Planner foundation
+            <div className="max-w-2xl">
+              <span className="eyebrow-chip inline-flex rounded-full px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.22em]">
+                Tempo Planner
               </span>
-              <h1 className="display-title mt-4 text-4xl leading-tight sm:text-5xl">
-                One calm place for projects, habits, commitments, and the week they need to fit inside.
+              <h1 className="display-title mt-4 text-3xl leading-tight sm:text-4xl">
+                Plan your week with calm intent.
               </h1>
-              <p className="muted-copy mt-4 max-w-2xl text-sm leading-6 sm:text-base">
-                The foundation is now interactive: you can add, adjust, and remove blocks while keeping the
-                week-level planning model intentionally simple.
+              <p className="muted-copy mt-3 max-w-xl text-sm leading-6">
+                Keep projects, tasks, habits, and commitments in one library, then block out the week they
+                need to fit inside.
               </p>
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                {overviewChips.map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full bg-white/75 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-slate-700"
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {overviewStats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="flex items-baseline gap-1.5 rounded-2xl border border-[color:var(--line)] bg-white/70 px-3.5 py-2"
                   >
-                    {chip}
-                  </span>
+                    <span className="display-title text-lg leading-none text-slate-900">{stat.value}</span>
+                    <span className="muted-copy text-[0.7rem] font-semibold uppercase tracking-[0.12em]">
+                      {stat.label}
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>
@@ -288,6 +359,9 @@ export default function App() {
             onEditHabit={(habit) => openEditLibraryItemModal("habit", habit)}
             onEditProject={(project) => openEditLibraryItemModal("project", project)}
             onEditTask={(task) => openEditLibraryItemModal("task", task)}
+            onScheduleCommitment={handleScheduleCommitment}
+            onScheduleHabit={handleScheduleHabit}
+            onScheduleTask={handleScheduleTask}
             snapshot={snapshot}
           />
         }
@@ -303,6 +377,8 @@ export default function App() {
 
       <TimeBlockModal
         editingTimeBlock={timeBlockModal.editingTimeBlock}
+        createMetadata={timeBlockModal.createMetadata}
+        initialValues={timeBlockModal.initialValues}
         mode={timeBlockModal.mode}
         onClose={closeTimeBlockModal}
         onDelete={handleDeleteTimeBlock}

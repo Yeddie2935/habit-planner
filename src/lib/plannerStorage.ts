@@ -4,6 +4,12 @@ import type { PlannerLibraryData, PlannerSnapshot, TimeBlock } from "../types/pl
 
 const WEEK_STORAGE_PREFIX = "tempo-planner/week";
 const LIBRARY_STORAGE_KEY = "tempo-planner/library";
+const SEED_PURGE_FLAG_KEY = "tempo-planner/seed-blocks-purged";
+
+// Seeded demo blocks use a "block-" id prefix; user-created blocks use "time-block-".
+function isSeedTimeBlock(timeBlock: TimeBlock) {
+  return timeBlock.id.startsWith("block-");
+}
 
 function canUseLocalStorage() {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -129,9 +135,9 @@ export const plannerStorage = {
     window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(cloneLibrary(library)));
   },
 
-  loadWeekTimeBlocks(weekStart: Date, library: PlannerLibraryData) {
+  loadWeekTimeBlocks(weekStart: Date, _library: PlannerLibraryData) {
     if (!canUseLocalStorage()) {
-      return buildPlannerSeedTimeBlocks(weekStart, library);
+      return buildPlannerSeedTimeBlocks();
     }
 
     const storageKey = getWeekStorageKeyWithPrefix(weekStart);
@@ -159,7 +165,7 @@ export const plannerStorage = {
       window.localStorage.removeItem(storageKey);
     }
 
-    const seedTimeBlocks = buildPlannerSeedTimeBlocks(weekStart, library);
+    const seedTimeBlocks = buildPlannerSeedTimeBlocks();
     window.localStorage.setItem(storageKey, JSON.stringify({ timeBlocks: seedTimeBlocks }));
     return cloneTimeBlocks(seedTimeBlocks);
   },
@@ -171,5 +177,87 @@ export const plannerStorage = {
 
     const storageKey = getWeekStorageKeyWithPrefix(weekStart);
     window.localStorage.setItem(storageKey, JSON.stringify({ timeBlocks: cloneTimeBlocks(timeBlocks) }));
+  },
+
+  // One-time cleanup of the old seeded demo blocks that earlier builds wrote into
+  // storage. Runs once per browser, then sets a flag so it never sweeps again.
+  purgeSeedTimeBlocks() {
+    if (!canUseLocalStorage()) {
+      return;
+    }
+
+    if (window.localStorage.getItem(SEED_PURGE_FLAG_KEY) === "true") {
+      return;
+    }
+
+    const weekKeys = Object.keys(window.localStorage).filter((key) =>
+      key.startsWith(`${WEEK_STORAGE_PREFIX}:`)
+    );
+
+    for (const key of weekKeys) {
+      const rawValue = window.localStorage.getItem(key);
+
+      if (!rawValue) {
+        continue;
+      }
+
+      try {
+        const parsed = JSON.parse(rawValue) as { timeBlocks?: TimeBlock[] };
+
+        if (!Array.isArray(parsed.timeBlocks)) {
+          continue;
+        }
+
+        const remaining = parsed.timeBlocks.filter((timeBlock) => !isSeedTimeBlock(timeBlock));
+
+        if (remaining.length !== parsed.timeBlocks.length) {
+          window.localStorage.setItem(key, JSON.stringify({ timeBlocks: cloneTimeBlocks(remaining) }));
+        }
+      } catch {
+        // Ignore malformed entries; loadWeekTimeBlocks clears them on next read.
+      }
+    }
+
+    window.localStorage.setItem(SEED_PURGE_FLAG_KEY, "true");
+  },
+
+  // Removes every stored time block linked to a deleted library item (via sourceId or
+  // projectId), across all weeks, so the calendar never keeps orphaned blocks around.
+  removeLinkedTimeBlocks(itemId: string) {
+    if (!canUseLocalStorage()) {
+      return;
+    }
+
+    const weekKeys = Object.keys(window.localStorage).filter((key) =>
+      key.startsWith(`${WEEK_STORAGE_PREFIX}:`)
+    );
+
+    for (const key of weekKeys) {
+      const rawValue = window.localStorage.getItem(key);
+
+      if (!rawValue) {
+        continue;
+      }
+
+      try {
+        const parsed = JSON.parse(rawValue) as { timeBlocks?: TimeBlock[] };
+
+        if (!Array.isArray(parsed.timeBlocks)) {
+          continue;
+        }
+
+        const remaining = parsed.timeBlocks.filter((timeBlock) => !isTimeBlockLinkedTo(timeBlock, itemId));
+
+        if (remaining.length !== parsed.timeBlocks.length) {
+          window.localStorage.setItem(key, JSON.stringify({ timeBlocks: cloneTimeBlocks(remaining) }));
+        }
+      } catch {
+        // Ignore malformed entries; loadWeekTimeBlocks clears them on next read.
+      }
+    }
   }
 };
+
+export function isTimeBlockLinkedTo(timeBlock: TimeBlock, itemId: string) {
+  return timeBlock.sourceId === itemId || timeBlock.projectId === itemId;
+}

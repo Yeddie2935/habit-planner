@@ -230,11 +230,7 @@ export function LibraryItemModal({
             </p>
           </div>
 
-          <button
-            className="ghost-button rounded-full px-4 py-2 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5"
-            onClick={onClose}
-            type="button"
-          >
+          <button className="btn btn-ghost" onClick={onClose} type="button">
             Close
           </button>
         </div>
@@ -243,9 +239,9 @@ export function LibraryItemModal({
           {entityType === "project" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Name</span>
+                <span className="field-label">Name</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setProjectValues((current) => ({ ...current, name: event.target.value }));
                     clearError("name");
@@ -258,9 +254,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Color</span>
+                <span className="field-label">Color</span>
                 <select
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => setProjectValues((current) => ({ ...current, color: event.target.value as Project["color"] }))}
                   value={projectValues.color}
                 >
@@ -273,9 +269,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Status</span>
+                <span className="field-label">Status</span>
                 <select
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) =>
                     setProjectValues((current) => ({ ...current, status: event.target.value as Project["status"] }))
                   }
@@ -294,9 +290,9 @@ export function LibraryItemModal({
           {entityType === "task" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Title</span>
+                <span className="field-label">Title</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setTaskValues((current) => ({ ...current, title: event.target.value }));
                     clearError("title");
@@ -309,9 +305,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Project</span>
+                <span className="field-label">Project</span>
                 <select
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => setTaskValues((current) => ({ ...current, projectId: event.target.value }))}
                   value={taskValues.projectId}
                 >
@@ -325,9 +321,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Estimated minutes</span>
+                <span className="field-label">Estimated minutes</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   min="1"
                   onChange={(event) => {
                     setTaskValues((current) => ({ ...current, estimatedMinutes: event.target.value }));
@@ -337,14 +333,14 @@ export function LibraryItemModal({
                   value={taskValues.estimatedMinutes}
                 />
                 {errors.estimatedMinutes ? (
-                  <p className="mt-2 text-sm text-rose-700">{errors.estimatedMinutes}</p>
+                  <p className="field-error">{errors.estimatedMinutes}</p>
                 ) : null}
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Status</span>
+                <span className="field-label">Status</span>
                 <select
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => setTaskValues((current) => ({ ...current, status: event.target.value as Task["status"] }))}
                   value={taskValues.status}
                 >
@@ -357,9 +353,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Due date</span>
+                <span className="field-label">Due date</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => setTaskValues((current) => ({ ...current, dueDate: event.target.value }))}
                   type="date"
                   value={taskValues.dueDate}
@@ -367,9 +363,9 @@ export function LibraryItemModal({
               </label>
 
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Notes</span>
+                <span className="field-label">Notes</span>
                 <textarea
-                  className="min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input min-h-28"
                   onChange={(event) => setTaskValues((current) => ({ ...current, note: event.target.value }))}
                   placeholder="Optional task context"
                   value={taskValues.note}
@@ -381,9 +377,9 @@ export function LibraryItemModal({
           {entityType === "habit" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Name</span>
+                <span className="field-label">Name</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setHabitValues((current) => ({ ...current, name: event.target.value }));
                     clearError("name");
@@ -396,9 +392,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Target per week</span>
+                <span className="field-label">Target per week</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   min="1"
                   onChange={(event) => {
                     setHabitValues((current) => ({ ...current, targetPerWeek: event.target.value }));
@@ -408,14 +404,14 @@ export function LibraryItemModal({
                   value={habitValues.targetPerWeek}
                 />
                 {errors.targetPerWeek ? (
-                  <p className="mt-2 text-sm text-rose-700">{errors.targetPerWeek}</p>
+                  <p className="field-error">{errors.targetPerWeek}</p>
                 ) : null}
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Default duration minutes</span>
+                <span className="field-label">Default duration minutes</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   min="1"
                   onChange={(event) => {
                     setHabitValues((current) => ({ ...current, defaultDurationMinutes: event.target.value }));
@@ -425,21 +421,19 @@ export function LibraryItemModal({
                   value={habitValues.defaultDurationMinutes}
                 />
                 {errors.defaultDurationMinutes ? (
-                  <p className="mt-2 text-sm text-rose-700">{errors.defaultDurationMinutes}</p>
+                  <p className="field-error">{errors.defaultDurationMinutes}</p>
                 ) : null}
               </label>
 
               <div className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Preferred days</span>
+                <span className="field-label">Preferred days</span>
                 <div className="flex flex-wrap gap-2">
                   {WEEKDAY_SHORT_NAMES.map((label, index) => {
                     const active = habitValues.preferredDays.includes(index as Weekday);
 
                     return (
                       <button
-                        className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
-                          active ? "bg-slate-900 text-white" : "ghost-button text-slate-800"
-                        }`}
+                        className={`btn btn-sm ${active ? "btn-primary" : "btn-ghost"}`}
                         key={label}
                         onClick={() => toggleHabitDay(index as Weekday)}
                         type="button"
@@ -456,9 +450,9 @@ export function LibraryItemModal({
           {entityType === "commitment" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Title</span>
+                <span className="field-label">Title</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setCommitmentValues((current) => ({ ...current, title: event.target.value }));
                     clearError("title");
@@ -471,9 +465,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Weekday</span>
+                <span className="field-label">Weekday</span>
                 <select
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) =>
                     setCommitmentValues((current) => ({ ...current, weekday: Number(event.target.value) as Weekday }))
                   }
@@ -488,9 +482,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Location</span>
+                <span className="field-label">Location</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => setCommitmentValues((current) => ({ ...current, location: event.target.value }))}
                   placeholder="Zoom or Home"
                   type="text"
@@ -499,9 +493,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">Start time</span>
+                <span className="field-label">Start time</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setCommitmentValues((current) => ({ ...current, startTime: event.target.value }));
                     clearError("timeRange");
@@ -512,9 +506,9 @@ export function LibraryItemModal({
               </label>
 
               <label>
-                <span className="mb-2 block text-sm font-semibold text-slate-900">End time</span>
+                <span className="field-label">End time</span>
                 <input
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+                  className="input"
                   onChange={(event) => {
                     setCommitmentValues((current) => ({ ...current, endTime: event.target.value }));
                     clearError("timeRange");
@@ -542,7 +536,7 @@ export function LibraryItemModal({
             <div>
               {mode === "edit" && editingItem ? (
                 <button
-                  className="rounded-full border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-danger"
                   disabled={entityType === "project" && Boolean(projectDeletionBlocker)}
                   onClick={handleDelete}
                   type="button"
@@ -555,17 +549,10 @@ export function LibraryItemModal({
             </div>
 
             <div className="flex flex-wrap justify-end gap-3">
-              <button
-                className="ghost-button rounded-full px-4 py-2 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5"
-                onClick={onClose}
-                type="button"
-              >
+              <button className="btn btn-ghost" onClick={onClose} type="button">
                 Cancel
               </button>
-              <button
-                className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
-                type="submit"
-              >
+              <button className="btn btn-primary btn-lg" type="submit">
                 {mode === "edit" ? "Save changes" : `Create ${entityLabel}`}
               </button>
             </div>
