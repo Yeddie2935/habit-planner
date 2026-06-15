@@ -130,17 +130,17 @@ export function TimeBlockModal({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,17,13,0.48)] px-4 py-8 backdrop-blur-sm">
-      <div className="panel-surface w-full max-w-2xl rounded-[30px] p-6 sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.4)] px-4 py-8 backdrop-blur-sm">
+      <div className="panel-surface w-full max-w-2xl rounded-2xl p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="muted-copy text-[0.65rem] font-semibold uppercase tracking-[0.28em]">
+            <p className="muted-copy text-[0.66rem] font-semibold uppercase tracking-[0.14em]">
               {mode === "edit" ? "Edit time block" : "Create time block"}
             </p>
-            <h2 className="display-title mt-2 text-3xl">
+            <h2 className="display-title mt-1.5 text-xl">
               {mode === "edit" ? "Refine the block." : "Add something worth protecting."}
             </h2>
-            <p className="muted-copy mt-2 text-sm leading-6">
+            <p className="muted-copy mt-1.5 text-sm leading-6">
               Save directly into this week. Overlaps will warn you, but they will not block the save.
             </p>
           </div>

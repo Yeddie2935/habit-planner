@@ -1,6 +1,7 @@
 import type {
   Commitment,
   Habit,
+  Milestone,
   PlannerColor,
   PlannerLibraryData,
   Project,
@@ -10,9 +11,9 @@ import type {
   Weekday
 } from "../types/planner";
 
-export type LibraryEntityType = "project" | "task" | "habit" | "commitment";
+export type LibraryEntityType = "project" | "milestone" | "task" | "habit" | "commitment";
 
-export type LibraryItem = Project | Task | Habit | Commitment;
+export type LibraryItem = Project | Milestone | Task | Habit | Commitment;
 
 export interface ProjectFormValues {
   name: string;
@@ -20,9 +21,17 @@ export interface ProjectFormValues {
   status: ProjectStatus;
 }
 
+export interface MilestoneFormValues {
+  projectId: string;
+  title: string;
+  dueDate: string;
+  completed: boolean;
+}
+
 export interface TaskFormValues {
   title: string;
   projectId: string;
+  milestoneId: string;
   estimatedMinutes: string;
   status: TaskStatus;
   note: string;
@@ -86,6 +95,16 @@ function sortProjects(projects: Project[]) {
   return [...projects].sort((left, right) => left.name.localeCompare(right.name));
 }
 
+function sortMilestones(milestones: Milestone[]) {
+  return [...milestones].sort((left, right) => {
+    if (left.dueDate !== right.dueDate) {
+      return left.dueDate.localeCompare(right.dueDate);
+    }
+
+    return left.title.localeCompare(right.title);
+  });
+}
+
 function sortTasks(tasks: Task[]) {
   return [...tasks].sort((left, right) => left.title.localeCompare(right.title));
 }
@@ -107,6 +126,7 @@ function sortCommitments(commitments: Commitment[]) {
 export function sortLibraryData(library: PlannerLibraryData): PlannerLibraryData {
   return {
     projects: sortProjects(library.projects),
+    milestones: sortMilestones(library.milestones),
     tasks: sortTasks(library.tasks),
     habits: sortHabits(library.habits),
     commitments: sortCommitments(library.commitments)
@@ -148,10 +168,57 @@ export function buildProjectFromValues(values: ProjectFormValues, existingProjec
   };
 }
 
+export function createDefaultMilestoneValues(projectId = ""): MilestoneFormValues {
+  return {
+    projectId,
+    title: "",
+    dueDate: "",
+    completed: false
+  };
+}
+
+export function createMilestoneValuesFromItem(milestone: Milestone): MilestoneFormValues {
+  return {
+    projectId: milestone.projectId,
+    title: milestone.title,
+    dueDate: milestone.dueDate,
+    completed: milestone.completed
+  };
+}
+
+export function validateMilestoneValues(values: MilestoneFormValues) {
+  const errors: Partial<Record<keyof MilestoneFormValues, string>> = {};
+
+  if (!values.title.trim()) {
+    errors.title = "Milestone title is required.";
+  }
+
+  if (!values.projectId) {
+    errors.projectId = "Pick the project this milestone belongs to.";
+  }
+
+  if (!values.dueDate) {
+    errors.dueDate = "A due date is required.";
+  }
+
+  return errors;
+}
+
+export function buildMilestoneFromValues(values: MilestoneFormValues, existingMilestone?: Milestone): Milestone {
+  return {
+    id: existingMilestone?.id ?? generateId("milestone"),
+    projectId: values.projectId,
+    title: values.title.trim(),
+    dueDate: values.dueDate,
+    completed: values.completed
+  };
+}
+
 export function createDefaultTaskValues(): TaskFormValues {
   return {
     title: "",
     projectId: "",
+    milestoneId: "",
     estimatedMinutes: "60",
     status: "todo",
     note: "",
@@ -163,6 +230,7 @@ export function createTaskValuesFromItem(task: Task): TaskFormValues {
   return {
     title: task.title,
     projectId: task.projectId ?? "",
+    milestoneId: task.milestoneId ?? "",
     estimatedMinutes: String(task.estimatedMinutes),
     status: task.status,
     note: task.note ?? "",
@@ -188,6 +256,8 @@ export function buildTaskFromValues(values: TaskFormValues, existingTask?: Task)
   return {
     id: existingTask?.id ?? generateId("task"),
     projectId: values.projectId || undefined,
+    // A milestone only makes sense within its project, so drop it if no project is set.
+    milestoneId: values.projectId && values.milestoneId ? values.milestoneId : undefined,
     title: values.title.trim(),
     status: values.status,
     estimatedMinutes: normalizePositiveNumber(values.estimatedMinutes, existingTask?.estimatedMinutes ?? 60),

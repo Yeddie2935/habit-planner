@@ -18,6 +18,8 @@ function canUseLocalStorage() {
 function cloneLibrary(library: PlannerLibraryData): PlannerLibraryData {
   return {
     projects: library.projects.map((project) => ({ ...project })),
+    // Default to [] so libraries persisted before milestones existed still load.
+    milestones: (library.milestones ?? []).map((milestone) => ({ ...milestone })),
     tasks: library.tasks.map((task) => ({ ...task })),
     habits: library.habits.map((habit) => ({ ...habit, preferredDays: [...habit.preferredDays] })),
     commitments: library.commitments.map((commitment) => ({ ...commitment }))
@@ -113,6 +115,7 @@ export const plannerStorage = {
     if (migratedSnapshot) {
       const migratedLibrary = cloneLibrary({
         projects: migratedSnapshot.projects,
+        milestones: migratedSnapshot.milestones ?? [],
         tasks: migratedSnapshot.tasks,
         habits: migratedSnapshot.habits,
         commitments: migratedSnapshot.commitments

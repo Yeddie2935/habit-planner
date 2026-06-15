@@ -13,9 +13,18 @@ export interface Project {
   status: ProjectStatus;
 }
 
+export interface Milestone {
+  id: string;
+  projectId: string;
+  title: string;
+  dueDate: string;
+  completed: boolean;
+}
+
 export interface Task {
   id: string;
   projectId?: string;
+  milestoneId?: string;
   title: string;
   status: TaskStatus;
   estimatedMinutes: number;
@@ -55,6 +64,7 @@ export interface TimeBlock {
 
 export interface PlannerLibraryData {
   projects: Project[];
+  milestones: Milestone[];
   tasks: Task[];
   habits: Habit[];
   commitments: Commitment[];

@@ -15,11 +15,11 @@ const DAY_COLUMN_HEIGHT = (GRID_END_HOUR - GRID_START_HOUR) * HOUR_HEIGHT;
 const gridLines = Array.from({ length: GRID_END_HOUR - GRID_START_HOUR + 1 }, (_, index) => GRID_START_HOUR + index);
 
 const paletteByColor: Record<PlannerColor, string> = {
-  sky: "border-sky-300 bg-sky-100/90 text-sky-950",
-  amber: "border-amber-300 bg-amber-100/90 text-amber-950",
-  emerald: "border-emerald-300 bg-emerald-100/90 text-emerald-950",
-  rose: "border-rose-300 bg-rose-100/90 text-rose-950",
-  slate: "border-slate-300 bg-slate-100/95 text-slate-900"
+  sky: "border-sky-200 bg-sky-50 text-sky-800",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  rose: "border-rose-200 bg-rose-50 text-rose-800",
+  slate: "border-slate-200 bg-slate-50 text-slate-700"
 };
 
 const defaultKindColor: Record<TimeBlock["kind"], PlannerColor> = {
@@ -35,9 +35,9 @@ const kindStripeClass: Record<TimeBlock["kind"], string> = {
   task: "bg-sky-500",
   habit: "bg-emerald-500",
   commitment: "bg-rose-500",
-  focus: "bg-indigo-400",
+  focus: "bg-indigo-500",
   break: "bg-amber-500",
-  custom: "bg-stone-400"
+  custom: "bg-slate-400"
 };
 
 const blockLabelByKind: Record<TimeBlock["kind"], string> = {
@@ -109,17 +109,17 @@ export function WeeklyCalendar({
   const nowOffset = getCurrentTimeOffset(today);
 
   return (
-    <section className="section-card overflow-hidden rounded-[32px]">
-      <div className="flex flex-col gap-4 border-b border-[color:var(--line)] px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="section-card overflow-hidden rounded-2xl">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="muted-copy text-[0.65rem] font-semibold uppercase tracking-[0.28em]">Week canvas</p>
-          <h2 className="display-title mt-1.5 text-2xl sm:text-[1.75rem]">Week at a glance</h2>
+          <p className="muted-copy text-[0.66rem] font-semibold uppercase tracking-[0.14em]">Week canvas</p>
+          <h2 className="display-title mt-1 text-xl">Week at a glance</h2>
           <p className="muted-copy mt-1 text-sm">
             {timeBlocks.length} {timeBlocks.length === 1 ? "block" : "blocks"} · {formatPlannedHours(timeBlocks)}
           </p>
         </div>
 
-        <button className="btn btn-primary btn-lg self-start sm:self-auto" onClick={onAddTimeBlock} type="button">
+        <button className="btn btn-primary self-start sm:self-auto" onClick={onAddTimeBlock} type="button">
           + Add time block
         </button>
       </div>
@@ -139,22 +139,22 @@ export function WeeklyCalendar({
                 <div
                   key={day.toISOString()}
                   className={`border-r border-[color:var(--line)] px-4 py-3 last:border-r-0 ${
-                    isToday ? "bg-sky-50/70" : isWeekend ? "bg-white/30" : ""
+                    isToday ? "bg-indigo-50/60" : isWeekend ? "bg-[color:var(--surface-muted)]" : ""
                   }`}
                 >
                   <p
-                    className={`text-[0.72rem] font-semibold uppercase tracking-[0.2em] ${
-                      isToday ? "text-sky-700" : "muted-copy"
+                    className={`text-[0.7rem] font-semibold uppercase tracking-[0.12em] ${
+                      isToday ? "text-indigo-600" : "muted-copy"
                     }`}
                   >
                     {WEEKDAY_SHORT_NAMES[dayIndex]}
                   </p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className={`display-title text-3xl ${isToday ? "text-sky-900" : "text-slate-900"}`}>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className={`text-2xl font-semibold tracking-tight ${isToday ? "text-indigo-700" : "text-[color:var(--ink)]"}`}>
                       {day.getDate()}
                     </span>
                     {isToday ? (
-                      <span className="rounded-full bg-sky-500 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-white">
+                      <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-white">
                         Today
                       </span>
                     ) : null}
@@ -185,7 +185,7 @@ export function WeeklyCalendar({
               return (
                 <div
                   className={`relative border-r border-[color:var(--line)] last:border-r-0 ${
-                    isToday ? "bg-sky-50/45" : isWeekend ? "bg-white/24" : ""
+                    isToday ? "bg-indigo-50/35" : isWeekend ? "bg-[color:var(--surface-muted)]" : ""
                   }`}
                   key={day.toISOString()}
                   style={{ height: DAY_COLUMN_HEIGHT }}
@@ -218,7 +218,7 @@ export function WeeklyCalendar({
 
                     return (
                       <button
-                        className={`group absolute left-2 right-2 overflow-hidden rounded-xl border pl-4 pr-3 py-2 text-left shadow-[0_8px_18px_rgba(48,42,31,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(48,42,31,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${paletteByColor[color]} ${isCompleted ? "opacity-65" : ""}`}
+                        className={`group absolute left-2 right-2 overflow-hidden rounded-lg border pl-3.5 pr-3 py-2 text-left shadow-[var(--shadow-sm)] transition hover:shadow-[var(--shadow)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] ${paletteByColor[color]} ${isCompleted ? "opacity-60" : ""}`}
                         key={timeBlock.id}
                         onClick={() => onEditTimeBlock(timeBlock)}
                         style={{ height: blockHeight, top: blockTop }}

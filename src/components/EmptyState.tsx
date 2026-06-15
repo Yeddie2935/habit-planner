@@ -6,7 +6,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ message, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[color:var(--line-strong)] bg-white/45 px-4 py-6 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[color:var(--line-strong)] bg-[color:var(--surface-muted)] px-4 py-6 text-center">
       <p className="muted-copy text-sm">{message}</p>
       {actionLabel && onAction ? (
         <button className="btn btn-ghost btn-sm" onClick={onAction} type="button">

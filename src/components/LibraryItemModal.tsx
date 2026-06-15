@@ -4,14 +4,17 @@ import { WEEKDAY_FULL_NAMES, WEEKDAY_SHORT_NAMES } from "../lib/date";
 import {
   buildCommitmentFromValues,
   buildHabitFromValues,
+  buildMilestoneFromValues,
   buildProjectFromValues,
   buildTaskFromValues,
   createCommitmentValuesFromItem,
   createDefaultCommitmentValues,
   createDefaultHabitValues,
+  createDefaultMilestoneValues,
   createDefaultProjectValues,
   createDefaultTaskValues,
   createHabitValuesFromItem,
+  createMilestoneValuesFromItem,
   createProjectValuesFromItem,
   createTaskValuesFromItem,
   getProjectDeletionBlocker,
@@ -20,6 +23,7 @@ import {
   TASK_STATUS_OPTIONS,
   validateCommitmentValues,
   validateHabitValues,
+  validateMilestoneValues,
   validateProjectValues,
   validateTaskValues
 } from "../lib/library";
@@ -28,10 +32,11 @@ import type {
   HabitFormValues,
   LibraryEntityType,
   LibraryItem,
+  MilestoneFormValues,
   ProjectFormValues,
   TaskFormValues
 } from "../lib/library";
-import type { Commitment, Habit, PlannerLibraryData, Project, Task, Weekday } from "../types/planner";
+import type { Commitment, Habit, Milestone, PlannerLibraryData, Project, Task, Weekday } from "../types/planner";
 
 interface LibraryItemModalProps {
   open: boolean;
@@ -39,6 +44,7 @@ interface LibraryItemModalProps {
   entityType: LibraryEntityType;
   editingItem: LibraryItem | null;
   library: PlannerLibraryData;
+  defaultProjectId?: string;
   onClose: () => void;
   onSave: (entityType: LibraryEntityType, item: LibraryItem) => void;
   onDelete: (entityType: LibraryEntityType, itemId: string) => void;
@@ -50,6 +56,8 @@ function getEntityLabel(entityType: LibraryEntityType) {
   switch (entityType) {
     case "project":
       return "project";
+    case "milestone":
+      return "milestone";
     case "task":
       return "task";
     case "habit":
@@ -65,11 +73,13 @@ export function LibraryItemModal({
   entityType,
   editingItem,
   library,
+  defaultProjectId,
   onClose,
   onSave,
   onDelete
 }: LibraryItemModalProps) {
   const [projectValues, setProjectValues] = useState<ProjectFormValues>(createDefaultProjectValues);
+  const [milestoneValues, setMilestoneValues] = useState<MilestoneFormValues>(createDefaultMilestoneValues);
   const [taskValues, setTaskValues] = useState<TaskFormValues>(createDefaultTaskValues);
   const [habitValues, setHabitValues] = useState<HabitFormValues>(createDefaultHabitValues);
   const [commitmentValues, setCommitmentValues] = useState<CommitmentFormValues>(createDefaultCommitmentValues);
@@ -84,6 +94,13 @@ export function LibraryItemModal({
       case "project":
         setProjectValues(
           mode === "edit" && editingItem ? createProjectValuesFromItem(editingItem as Project) : createDefaultProjectValues()
+        );
+        break;
+      case "milestone":
+        setMilestoneValues(
+          mode === "edit" && editingItem
+            ? createMilestoneValuesFromItem(editingItem as Milestone)
+            : createDefaultMilestoneValues(defaultProjectId)
         );
         break;
       case "task":
@@ -104,7 +121,7 @@ export function LibraryItemModal({
     }
 
     setErrors({});
-  }, [editingItem, entityType, mode, open]);
+  }, [defaultProjectId, editingItem, entityType, mode, open]);
 
   useEffect(() => {
     if (!open) {
@@ -165,6 +182,17 @@ export function LibraryItemModal({
         onSave(entityType, buildProjectFromValues(projectValues, editingItem as Project | undefined));
         return;
       }
+      case "milestone": {
+        const nextErrors = validateMilestoneValues(milestoneValues);
+        setErrors(nextErrors);
+
+        if (Object.keys(nextErrors).length > 0) {
+          return;
+        }
+
+        onSave(entityType, buildMilestoneFromValues(milestoneValues, editingItem as Milestone | undefined));
+        return;
+      }
       case "task": {
         const nextErrors = validateTaskValues(taskValues);
         setErrors(nextErrors);
@@ -213,19 +241,22 @@ export function LibraryItemModal({
   }
 
   const entityLabel = getEntityLabel(entityType);
+  const taskProjectMilestones = taskValues.projectId
+    ? library.milestones.filter((milestone) => milestone.projectId === taskValues.projectId)
+    : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,17,13,0.48)] px-4 py-8 backdrop-blur-sm">
-      <div className="panel-surface w-full max-w-3xl rounded-[30px] p-6 sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,23,42,0.4)] px-4 py-8 backdrop-blur-sm">
+      <div className="panel-surface w-full max-w-3xl rounded-2xl p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="muted-copy text-[0.65rem] font-semibold uppercase tracking-[0.28em]">
+            <p className="muted-copy text-[0.66rem] font-semibold uppercase tracking-[0.14em]">
               {mode === "edit" ? `Edit ${entityLabel}` : `Create ${entityLabel}`}
             </p>
-            <h2 className="display-title mt-2 text-3xl">
+            <h2 className="display-title mt-1.5 text-xl">
               {mode === "edit" ? `Adjust this ${entityLabel}.` : `Add a new ${entityLabel}.`}
             </h2>
-            <p className="muted-copy mt-2 text-sm leading-6">
+            <p className="muted-copy mt-1.5 text-sm leading-6">
               Library items persist across refreshes and future planning sessions, while time blocks remain week-specific.
             </p>
           </div>
@@ -287,6 +318,71 @@ export function LibraryItemModal({
             </div>
           ) : null}
 
+          {entityType === "milestone" ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="sm:col-span-2">
+                <span className="field-label">Title</span>
+                <input
+                  className="input"
+                  onChange={(event) => {
+                    setMilestoneValues((current) => ({ ...current, title: event.target.value }));
+                    clearError("title");
+                  }}
+                  placeholder="Private beta launch"
+                  type="text"
+                  value={milestoneValues.title}
+                />
+                {errors.title ? <p className="field-error">{errors.title}</p> : null}
+              </label>
+
+              <label>
+                <span className="field-label">Project</span>
+                <select
+                  className="input"
+                  onChange={(event) => {
+                    setMilestoneValues((current) => ({ ...current, projectId: event.target.value }));
+                    clearError("projectId");
+                  }}
+                  value={milestoneValues.projectId}
+                >
+                  <option value="">Select a project</option>
+                  {library.projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+                {errors.projectId ? <p className="field-error">{errors.projectId}</p> : null}
+              </label>
+
+              <label>
+                <span className="field-label">Due date</span>
+                <input
+                  className="input"
+                  onChange={(event) => {
+                    setMilestoneValues((current) => ({ ...current, dueDate: event.target.value }));
+                    clearError("dueDate");
+                  }}
+                  type="date"
+                  value={milestoneValues.dueDate}
+                />
+                {errors.dueDate ? <p className="field-error">{errors.dueDate}</p> : null}
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-3 sm:col-span-2">
+                <input
+                  checked={milestoneValues.completed}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-400"
+                  onChange={(event) =>
+                    setMilestoneValues((current) => ({ ...current, completed: event.target.checked }))
+                  }
+                  type="checkbox"
+                />
+                <span className="text-sm font-medium text-[color:var(--ink)]">Mark this milestone complete</span>
+              </label>
+            </div>
+          ) : null}
+
           {entityType === "task" ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="sm:col-span-2">
@@ -308,7 +404,9 @@ export function LibraryItemModal({
                 <span className="field-label">Project</span>
                 <select
                   className="input"
-                  onChange={(event) => setTaskValues((current) => ({ ...current, projectId: event.target.value }))}
+                  onChange={(event) =>
+                    setTaskValues((current) => ({ ...current, projectId: event.target.value, milestoneId: "" }))
+                  }
                   value={taskValues.projectId}
                 >
                   <option value="">No project</option>
@@ -318,6 +416,28 @@ export function LibraryItemModal({
                     </option>
                   ))}
                 </select>
+              </label>
+
+              <label>
+                <span className="field-label">Milestone</span>
+                <select
+                  className="input"
+                  disabled={!taskValues.projectId || taskProjectMilestones.length === 0}
+                  onChange={(event) => setTaskValues((current) => ({ ...current, milestoneId: event.target.value }))}
+                  value={taskValues.milestoneId}
+                >
+                  <option value="">No milestone</option>
+                  {taskProjectMilestones.map((milestone) => (
+                    <option key={milestone.id} value={milestone.id}>
+                      {milestone.title}
+                    </option>
+                  ))}
+                </select>
+                {taskValues.projectId && taskProjectMilestones.length === 0 ? (
+                  <p className="muted-copy mt-1.5 text-xs">This project has no milestones yet.</p>
+                ) : !taskValues.projectId ? (
+                  <p className="muted-copy mt-1.5 text-xs">Pick a project to choose a milestone.</p>
+                ) : null}
               </label>
 
               <label>

@@ -20,6 +20,7 @@ import type { LibraryEntityType, LibraryItem } from "./lib/library";
 import type {
   Commitment,
   Habit,
+  Milestone,
   PlannerLibraryData,
   PlannerSnapshot,
   Project,
@@ -42,6 +43,8 @@ interface LibraryModalState {
   mode: "create" | "edit";
   entityType: LibraryEntityType;
   editingItem: LibraryItem | null;
+  // Preselected project when creating a milestone from within a project card.
+  defaultProjectId?: string;
 }
 
 function getOverviewStats(snapshot: PlannerSnapshot) {
@@ -184,12 +187,13 @@ export default function App() {
     closeTimeBlockModal();
   }
 
-  function openCreateLibraryItemModal(entityType: LibraryEntityType) {
+  function openCreateLibraryItemModal(entityType: LibraryEntityType, defaultProjectId?: string) {
     setLibraryModal({
       open: true,
       mode: "create",
       entityType,
-      editingItem: null
+      editingItem: null,
+      defaultProjectId
     });
   }
 
@@ -198,7 +202,8 @@ export default function App() {
       open: true,
       mode: "edit",
       entityType,
-      editingItem
+      editingItem,
+      defaultProjectId: undefined
     });
   }
 
@@ -216,6 +221,18 @@ export default function App() {
             : [...library.projects, project];
 
         persistLibrary({ ...library, projects });
+        break;
+      }
+      case "milestone": {
+        const milestone = item as Milestone;
+        const milestones =
+          libraryModal.mode === "edit"
+            ? library.milestones.map((currentMilestone) =>
+                currentMilestone.id === milestone.id ? milestone : currentMilestone
+              )
+            : [...library.milestones, milestone];
+
+        persistLibrary({ ...library, milestones });
         break;
       }
       case "task": {
@@ -266,10 +283,22 @@ export default function App() {
 
         persistLibrary({
           ...library,
-          projects: library.projects.filter((project) => project.id !== itemId)
+          projects: library.projects.filter((project) => project.id !== itemId),
+          // A project owns its milestones, so remove them alongside it.
+          milestones: library.milestones.filter((milestone) => milestone.projectId !== itemId)
         });
         break;
       }
+      case "milestone":
+        persistLibrary({
+          ...library,
+          milestones: library.milestones.filter((milestone) => milestone.id !== itemId),
+          // Tasks survive a milestone deletion; they just lose the milestone link.
+          tasks: library.tasks.map((task) =>
+            task.milestoneId === itemId ? { ...task, milestoneId: undefined } : task
+          )
+        });
+        break;
       case "task":
         persistLibrary({
           ...library,
@@ -316,27 +345,25 @@ export default function App() {
         header={
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl">
-              <span className="eyebrow-chip inline-flex rounded-full px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.22em]">
+              <span className="eyebrow-chip inline-flex rounded-md px-2.5 py-1 text-[0.66rem] font-semibold uppercase tracking-[0.14em]">
                 Tempo Planner
               </span>
-              <h1 className="display-title mt-4 text-3xl leading-tight sm:text-4xl">
+              <h1 className="display-title mt-4 text-2xl leading-tight sm:text-[1.9rem]">
                 Plan your week with calm intent.
               </h1>
-              <p className="muted-copy mt-3 max-w-xl text-sm leading-6">
+              <p className="muted-copy mt-2 max-w-xl text-sm leading-6">
                 Keep projects, tasks, habits, and commitments in one library, then block out the week they
                 need to fit inside.
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-2.5">
+              <div className="mt-6 flex flex-wrap gap-2">
                 {overviewStats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="flex items-baseline gap-1.5 rounded-2xl border border-[color:var(--line)] bg-white/70 px-3.5 py-2"
+                    className="flex items-baseline gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface-muted)] px-3 py-1.5"
                   >
-                    <span className="display-title text-lg leading-none text-slate-900">{stat.value}</span>
-                    <span className="muted-copy text-[0.7rem] font-semibold uppercase tracking-[0.12em]">
-                      {stat.label}
-                    </span>
+                    <span className="text-base font-semibold leading-none text-[color:var(--ink)]">{stat.value}</span>
+                    <span className="muted-copy text-[0.72rem] font-medium">{stat.label}</span>
                   </div>
                 ))}
               </div>
@@ -355,8 +382,10 @@ export default function App() {
         sidebar={
           <SidebarPanel
             onCreateItem={openCreateLibraryItemModal}
+            onCreateMilestone={(projectId) => openCreateLibraryItemModal("milestone", projectId)}
             onEditCommitment={(commitment) => openEditLibraryItemModal("commitment", commitment)}
             onEditHabit={(habit) => openEditLibraryItemModal("habit", habit)}
+            onEditMilestone={(milestone) => openEditLibraryItemModal("milestone", milestone)}
             onEditProject={(project) => openEditLibraryItemModal("project", project)}
             onEditTask={(task) => openEditLibraryItemModal("task", task)}
             onScheduleCommitment={handleScheduleCommitment}
@@ -389,6 +418,7 @@ export default function App() {
       />
 
       <LibraryItemModal
+        defaultProjectId={libraryModal.defaultProjectId}
         editingItem={libraryModal.editingItem}
         entityType={libraryModal.entityType}
         library={library}

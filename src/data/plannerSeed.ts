@@ -1,6 +1,7 @@
 import type {
   Commitment,
   Habit,
+  Milestone,
   PlannerLibraryData,
   PlannerSnapshot,
   Project,
@@ -15,10 +16,35 @@ const projects: Project[] = [
   { id: "project-home", name: "Home Ops", color: "rose", status: "maintenance" }
 ];
 
+const milestones: Milestone[] = [
+  {
+    id: "milestone-tempo-beta",
+    projectId: "project-tempo",
+    title: "Private beta launch",
+    dueDate: "2026-07-01",
+    completed: false
+  },
+  {
+    id: "milestone-tempo-v1",
+    projectId: "project-tempo",
+    title: "v1.0 ship",
+    dueDate: "2026-08-15",
+    completed: false
+  },
+  {
+    id: "milestone-client-kickoff",
+    projectId: "project-client",
+    title: "Kickoff approved",
+    dueDate: "2026-06-20",
+    completed: false
+  }
+];
+
 const tasks: Task[] = [
   {
     id: "task-roadmap",
     projectId: "project-tempo",
+    milestoneId: "milestone-tempo-beta",
     title: "Shape weekly planner empty states",
     status: "scheduled",
     estimatedMinutes: 90
@@ -26,6 +52,7 @@ const tasks: Task[] = [
   {
     id: "task-sidebar",
     projectId: "project-tempo",
+    milestoneId: "milestone-tempo-beta",
     title: "Outline side panel information hierarchy",
     status: "scheduled",
     estimatedMinutes: 120
@@ -116,6 +143,10 @@ function cloneProjects() {
   return projects.map((project) => ({ ...project }));
 }
 
+function cloneMilestones() {
+  return milestones.map((milestone) => ({ ...milestone }));
+}
+
 function cloneTasks() {
   return tasks.map((task) => ({ ...task }));
 }
@@ -131,6 +162,7 @@ function cloneCommitments() {
 export function buildPlannerSeedLibrary(): PlannerLibraryData {
   return {
     projects: cloneProjects(),
+    milestones: cloneMilestones(),
     tasks: cloneTasks(),
     habits: cloneHabits(),
     commitments: cloneCommitments()
